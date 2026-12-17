@@ -1,0 +1,92 @@
+import React, { useEffect, useRef } from 'react';
+import type { PracticeAudio } from '../usePracticeAudio';
+
+function Preview({ stream }: { stream: MediaStream | null }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+    video.srcObject = stream;
+    if (stream) video.play().catch(() => undefined);
+    return () => {
+      video.srcObject = null;
+    };
+  }, [stream]);
+
+  return (
+    <div className='pr-preview'>
+      {/* Always muted: the sound you hear comes from the shifter. */}
+      <video ref={videoRef} className='pr-preview__video' muted autoPlay playsInline aria-label='Live preview of the shared tab' />
+      <span className='pr-pill'>
+        <span className='pr-pill__dot' aria-hidden='true' />
+        Live from shared tab
+      </span>
+    </div>
+  );
+}
+
+const SourceCard = ({ audio }: { audio: PracticeAudio }) => {
+  const { status, error, sourceLabel, videoStream, latencyMs, connectTab, disconnect } = audio;
+  const live = status === 'live';
+  const connecting = status === 'connecting';
+
+  return (
+    <section className='pr-card' aria-labelledby='source-title'>
+      <div className='pr-card__head'>
+        <h2 id='source-title' className='pr-card__title'>Source</h2>
+        <div className='pr-segmented' role='group' aria-label='Source type'>
+          <button type='button' className='pr-segmented__item pr-segmented__item--active' aria-pressed='true'>
+            Browser tab
+          </button>
+          <button
+            type='button'
+            className='pr-segmented__item'
+            aria-pressed='false'
+            disabled
+            title='Coming soon'
+          >
+            Audio file <span className='pr-soon'>Soon</span>
+          </button>
+        </div>
+      </div>
+
+      {live ? (
+        <>
+          <Preview stream={videoStream} />
+          <div className='pr-source-row'>
+            <div className='pr-source-row__label'>
+              <span className='pr-muted pr-small'>Now shifting</span>
+              <span className='pr-source-row__name' title={sourceLabel ?? undefined}>{sourceLabel}</span>
+            </div>
+            <div className='pr-source-row__actions'>
+              <button type='button' className='pr-button pr-button--dark' onClick={connectTab}>Change tab</button>
+              <button type='button' className='pr-button pr-button--dark' onClick={disconnect}>Disconnect</button>
+            </div>
+          </div>
+          {latencyMs !== null && (
+            <p className='pr-muted pr-small pr-note'>
+              The shifted sound runs about {(latencyMs / 1000).toFixed(1)} s behind the video.
+            </p>
+          )}
+        </>
+      ) : (
+        <div className='pr-empty'>
+          <button type='button' className='pr-button' onClick={connectTab} disabled={connecting}>
+            {connecting ? 'Waiting for a tab…' : 'Connect a tab'}
+          </button>
+          <p className='pr-muted'>
+            Pick the tab playing your song. Its sound will be muted here and replaced with the shifted version.
+          </p>
+        </div>
+      )}
+
+      {error && (
+        <p className='pr-error' role='alert'>
+          {error}
+        </p>
+      )}
+    </section>
+  );
+};
+
+export default SourceCard;

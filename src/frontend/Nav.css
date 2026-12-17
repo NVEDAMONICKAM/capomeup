@@ -1,0 +1,77 @@
+@font-face {
+	font-family: 'IBMPlexSans-Medium';
+	src: url('./fonts/IBMPlexSans-Medium.ttf') format('truetype');
+}
+
+/* Two-tab switch between Chords and Practice Room. Same dark/pink language
+   as the copy button. */
+.site-nav {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	background-color: #1d1c28;
+	border-radius: 5px;
+	font-family: 'IBMPlexSans-Medium';
+	font-size: 13px;
+	line-height: 1;
+	z-index: 10000;
+}
+
+/* On Chords the nav sits on the seam between the panes, above the logo,
+   like the round transpose buttons do further down. Fixed, so it takes no
+   space in the existing layout. */
+.site-nav--chords {
+	position: fixed;
+	top: 6px;
+	left: 50%;
+	transform: translateX(-50%);
+}
+
+.site-nav__tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border-radius: 3px;
+	color: #996875;
+	text-decoration: none;
+	white-space: nowrap;
+	transition: background-color 0.2s, color 0.2s;
+}
+
+.site-nav__tab:hover {
+	color: #EFD3D9;
+}
+
+.site-nav__tab--active,
+.site-nav__tab--active:hover {
+	background-color: #EFD3D9;
+	color: #1d1c28;
+}
+
+.site-nav__tab:focus-visible {
+	outline: 2px solid #EFD3D9;
+	outline-offset: 2px;
+}
+
+.site-nav__badge {
+	padding: 2px 5px;
+	border-radius: 3px;
+	background-color: #3E3A56;
+	color: #EFD3D9;
+	font-size: 10px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.site-nav__tab--active .site-nav__badge {
+	background-color: #1d1c28;
+}
+
+/* Practice Room is desktop-only, so the switch is hidden on the stacked
+   tablet/phone layout. */
+@media only screen and (max-width: 850px) {
+	.site-nav--chords {
+		display: none;
+	}
+}

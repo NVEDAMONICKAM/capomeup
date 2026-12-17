@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import './App.css';
 import InputBox from './frontend/InputBox';
 import OutputBox from './frontend/OutputBox';
+import Nav from './frontend/Nav';
 import Logo from './frontend/svg/CapoMeUp-Logo.svg';
 import findChords from './backend/FindChords';
 import { transposeBy } from './backend/Transpose';
@@ -67,6 +68,7 @@ function App() {
 
   return (
     <div className="app-container">
+      <Nav current='chords' className='site-nav--chords' />
       <div className="left-half" id="leftHalf" ref={leftHalfRef}>
         <img className='cmu-logo' src={Logo} alt="Capo Me Up" />
         <InputBox
