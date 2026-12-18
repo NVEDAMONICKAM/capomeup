@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import type { KeyState } from '../useKeys';
 import type { PracticeAudio } from '../usePracticeAudio';
 
 function Preview({ stream, bypass }: { stream: MediaStream | null; bypass: boolean }) {
@@ -31,35 +30,7 @@ function Preview({ stream, bypass }: { stream: MediaStream | null; bypass: boole
   );
 }
 
-const SongField = ({ keys }: { keys: KeyState }) => (
-  <div className='pr-song'>
-    <label htmlFor='pr-song' className='pr-song__label'>Song</label>
-    <input
-      id='pr-song'
-      className='pr-input'
-      type='text'
-      list='pr-song-list'
-      autoComplete='off'
-      placeholder='Name it to remember its key'
-      value={keys.songName}
-      onChange={(event) => {
-        const { value } = event.target;
-        keys.setSongName(value);
-        // Picked from the suggestions: commit straight away.
-        if (keys.savedSongNames.includes(value)) keys.commitSongName(value);
-      }}
-      onBlur={() => keys.commitSongName()}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') keys.commitSongName();
-      }}
-    />
-    <datalist id='pr-song-list'>
-      {keys.savedSongNames.map((name) => <option key={name} value={name} />)}
-    </datalist>
-  </div>
-);
-
-const SourceCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) => {
+const SourceCard = ({ audio }: { audio: PracticeAudio }) => {
   const { status, error, sourceLabel, videoStream, latencyMs, connectTab, disconnect, bypass } = audio;
   const live = status === 'live';
   const connecting = status === 'connecting';
@@ -97,7 +68,6 @@ const SourceCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) =
               <button type='button' className='pr-button pr-button--dark' onClick={disconnect}>Disconnect</button>
             </div>
           </div>
-          <SongField keys={keys} />
           {latencyMs !== null && (
             <p className='pr-muted pr-small pr-note'>
               The shifted sound runs about {(latencyMs / 1000).toFixed(1)} s behind the video.

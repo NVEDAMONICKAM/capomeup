@@ -47,8 +47,8 @@ src/frontend/Toggle.js         ♯/♭ toggle button (keeps its own icon state, 
 src/reportWebVitals.js         CRA boilerplate, called with no callback (no-op)
 src/practice/PracticeRoom.tsx  Page: header, support gate, two-column layout, keyboard shortcuts
 src/practice/usePracticeAudio.ts  React state: AudioContext/engine/source lifecycle + control values (incl. mute)
-src/practice/useKeys.ts        Key state: detection, manual override (saved per song), target key, spelling
-src/practice/components/       SourceCard (preview, song name), KeyCard (keys, stepper, A/B), KeyPickers, Popover, icons, NotesPanel
+src/practice/useKeys.ts        Key state: detection, manual override (current share only), target key, spelling
+src/practice/components/       SourceCard (preview), KeyCard (keys, stepper, A/B, tools), KeyPickers, Popover, icons, NotesPanel
 src/practice/lib/audioEngine.ts   Web Audio graph (source → stretch/dry delay → gains → destination)
 src/practice/lib/loadStretch.ts   Loads the engine from public/vendor (NOT via webpack, see below)
 src/practice/lib/sources/      types.ts (PracticeSource interface), tabSource.ts (getDisplayMedia)
@@ -139,8 +139,9 @@ Rules:
 - **Shortcuts:** ↑/↓ ±1 semitone (a manual nudge), B toggles Original/Shifted; ignored in text fields, on sliders and inside popovers (`[role=dialog]`).
 - **Key detection:** an `AnalyserNode` taps the engine's `input` (before shifting), so it hears the recording's own key. Every 100 ms a chroma frame is built from bins within 0.35 semitone of a note (60–2100 Hz, silent frames skipped); after 150 audible frames (~15 s) the summed chroma is correlated with the 24 rotated Krumhansl–Kessler profiles. Confidence is a softmax over those scores (a ranking, not a calibrated probability). Runs on every new source and on "Detect again". Often confuses relative major/minor, hence the override.
 - **Key state and shift ("last action wins"):** recording key = override ?? detected. Choosing a "Now playing in" target sets the shift to the shortest interval (−6…+5; a tritone goes down) and keeps following it, so correcting the recording key recomputes the shift. Any manual nudge (−/+ or ↑/↓) clears the target, so a manual shift is never overwritten. Cents never change the key name. Maths is in `lib/keys.ts` (unit-tested); choices update the shift synchronously, and an effect covers a detection result or saved override arriving later.
-- **Overrides per song:** Chrome doesn't expose the tab title, so the Source card has a Song field (with saved names as suggestions). Overrides are stored in `practiceRoom:keyOverrides:v1` by normalised song name; naming a song after correcting it saves the correction. Without a name, an override lasts for that share only. Spelling (♯/♭, default sharps like Chords) is in `practiceRoom:spelling:v1`.
-- **Original mode:** card outline + banner, pitch controls dimmed (still usable), "(off)" on the shift, overlay label on the preview, hidden aria-live announcement. No CSS transitions on the switch so the change is instant (the audio still crossfades).
+- **Overrides are not saved** (per-song saving and the Song field were removed in v1.2): a correction lasts until the next share. Chrome doesn't expose the tab title, so any future per-song saving needs a user-given name. Spelling (♯/♭, default sharps like Chords) is saved in `practiceRoom:spelling:v1`.
+- **Original mode:** card outline, a compact banner in the card header directly left of the switch (so nothing below moves), pitch controls (stepper, reset, fine tune button) dimmed but still usable, volume not dimmed, "(off)" on the shift, overlay label on the preview, hidden aria-live announcement. No CSS transitions on the switch so the change is instant (the audio still crossfades).
+- **Layout:** fine tune and volume buttons sit bottom right of the Key card (opposite the shortcuts line); their popovers open upwards (`placement='above'`, `align='end'`).
 - **Popover** (`components/Popover.tsx`): used for fine tune, volume and both key pickers. Closes on Esc, outside mousedown (plain content: default prevented and focus returns to the trigger; another control: it keeps focus) and when focus tabs out.
 - **Narrow window:** the workspace is hidden, not unmounted, below 900px, so a brief resize doesn't stop the share. (Playwright full-page screenshots briefly change the viewport and exposed this.)
 - **Icons:** inline SVG with class `pr-icon`; `.practice svg.pr-icon` overrides App.css's global `svg { width: 40px; fill: #000 }`, which stays loaded after visiting Chords.

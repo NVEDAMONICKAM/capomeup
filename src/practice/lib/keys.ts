@@ -63,17 +63,3 @@ export function shiftForTarget(recording: Key, targetPc: number): number {
 export function resolveShift(recording: Key | null, targetPc: number | null, semitones: number): number {
   return recording !== null && targetPc !== null ? shiftForTarget(recording, targetPc) : semitones;
 }
-
-/** Validates a stored key (localStorage is untrusted). */
-export function parseKey(value: unknown): Key | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { pc, mode } = value as { pc?: unknown; mode?: unknown };
-  if (typeof pc !== 'number' || !Number.isInteger(pc) || pc < 0 || pc > 11) return null;
-  if (mode !== 'major' && mode !== 'minor') return null;
-  return { pc, mode };
-}
-
-/** Storage id for a song name: trimmed, case- and space-insensitive. */
-export function songId(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase();
-}

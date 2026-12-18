@@ -12,6 +12,8 @@ interface PopoverProps {
   triggerClassName?: string;
   /** Which edge of the trigger the panel lines up with. */
   align?: 'start' | 'end' | 'center';
+  /** Open below (default) or above the trigger. */
+  placement?: 'below' | 'above';
   className?: string;
   /** Panel contents; call `close()` after a choice to close and refocus the trigger. */
   children: (close: () => void) => ReactNode;
@@ -20,7 +22,7 @@ interface PopoverProps {
 // One popover for fine tune, volume and the key pickers. Closes on Esc, on a
 // click outside and when focus leaves it; focus returns to the trigger
 // (except when the outside click landed on another control, or Tab moved on).
-const Popover = ({ label, panelLabel, trigger, triggerClassName = '', align = 'start', className = '', children }: PopoverProps) => {
+const Popover = ({ label, panelLabel, trigger, triggerClassName = '', align = 'start', placement = 'below', className = '', children }: PopoverProps) => {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -86,7 +88,7 @@ const Popover = ({ label, panelLabel, trigger, triggerClassName = '', align = 's
         <div
           ref={panelRef}
           id={panelId}
-          className={`pr-popover__panel pr-popover__panel--${align}`}
+          className={`pr-popover__panel pr-popover__panel--${align} pr-popover__panel--${placement}`}
           role='dialog'
           aria-label={panelLabel}
           tabIndex={-1}

@@ -488,7 +488,6 @@
 .pr-icon-button:focus-visible,
 .pr-chip:focus-visible,
 .pr-keygrid__key:focus-visible,
-.pr-input:focus-visible,
 .practice input[type='range']:focus-visible {
 	outline: 2px solid var(--pr-accent);
 	outline-offset: 2px;
@@ -595,7 +594,6 @@
 
 .pr-popover__panel {
 	position: absolute;
-	top: calc(100% + 8px);
 	z-index: 50;
 	min-width: 260px;
 	padding: 14px;
@@ -610,6 +608,8 @@
 	outline: none;
 }
 
+.pr-popover__panel--below { top: calc(100% + 8px); }
+.pr-popover__panel--above { bottom: calc(100% + 8px); }
 .pr-popover__panel--start { left: 0; }
 .pr-popover__panel--end { right: 0; }
 .pr-popover__panel--center { left: 50%; transform: translateX(-50%); }
@@ -755,10 +755,35 @@
 
 .pr-tools {
 	display: flex;
-	align-items: center;
 	justify-content: center;
-	gap: 10px;
+	min-height: 26px;
+	margin-top: 10px;
+}
+
+/* Shortcuts on the left, fine tune + volume bottom right */
+.pr-keycard__foot {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
 	margin-top: 16px;
+}
+
+.pr-keycard__foot .pr-shortcuts {
+	margin: 0;
+}
+
+.pr-keycard__tools {
+	display: flex;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.pr-card__head-end {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
 }
 
 .pr-tools .pr-link:disabled {
@@ -858,50 +883,23 @@
 	gap: 12px;
 }
 
-/* Song name */
-.pr-song {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	margin-top: 12px;
-}
-
-.pr-song__label {
-	color: var(--pr-accent);
-}
-
-.pr-input {
-	flex: 1;
-	min-width: 0;
-	padding: 8px 10px;
-	border: none;
-	border-radius: var(--pr-radius);
-	background-color: var(--pr-control);
-	color: var(--pr-accent);
-	font-family: inherit;
-	font-size: 14px;
-}
-
-.pr-input::placeholder {
-	color: #99687598;
-}
-
 /* Original (bypass) mode: unmistakable, but the switch stays usable */
 .pr-keycard--bypassed {
 	box-shadow: 0 0 0 2px var(--pr-accent);
 }
 
 .pr-banner {
-	margin: -4px 0 18px;
-	padding: 8px 12px;
+	padding: 7px 12px;
 	border-radius: var(--pr-radius);
 	background-color: var(--pr-accent);
 	color: var(--pr-dark);
-	font-size: 14px;
-	text-align: center;
+	font-size: 13px;
+	line-height: 1.3;
+	white-space: nowrap;
 }
 
-.pr-keycard--bypassed .pr-pitch {
+.pr-keycard--bypassed .pr-pitch,
+.pr-keycard--bypassed .pr-popover--pitch > button {
 	opacity: 0.45;
 	filter: grayscale(1);
 }

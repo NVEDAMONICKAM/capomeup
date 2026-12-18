@@ -15,6 +15,9 @@ const FineTune = ({ audio }: { audio: PracticeAudio }) => {
     <Popover
       label={cents === 0 ? 'Fine tune' : `Fine tune, ${cents} cents`}
       panelLabel='Fine tune'
+      className='pr-popover--pitch'
+      align='end'
+      placement='above'
       triggerClassName='pr-icon-button'
       trigger={
         <>
@@ -59,6 +62,8 @@ const Volume = ({ audio }: { audio: PracticeAudio }) => {
     <Popover
       label={muted ? 'Volume, muted' : `Volume, ${percent}%`}
       panelLabel='Volume'
+      align='end'
+      placement='above'
       triggerClassName='pr-icon-button'
       trigger={<SpeakerIcon level={speakerLevel(volume, muted)} />}
     >
@@ -116,7 +121,14 @@ const KeyCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) => {
     <section className={`pr-card pr-keycard${bypass ? ' pr-keycard--bypassed' : ''}`} aria-labelledby='key-title'>
       <div className='pr-card__head'>
         <h2 id='key-title' className='pr-card__title'>Key</h2>
-        <div className={`pr-segmented${bypass ? ' pr-segmented--original' : ''}`} role='group' aria-label='Compare original and shifted sound'>
+        <div className='pr-card__head-end'>
+          {/* Sits beside the switch so nothing below moves. */}
+          {bypass && (
+            <span className='pr-banner' aria-hidden='true'>
+              Original audio — pitch shift is off
+            </span>
+          )}
+          <div className={`pr-segmented${bypass ? ' pr-segmented--original' : ''}`} role='group' aria-label='Compare original and shifted sound'>
           <button
             type='button'
             className={`pr-segmented__item${bypass ? ' pr-segmented__item--active' : ''}`}
@@ -133,6 +145,7 @@ const KeyCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) => {
           >
             Shifted
           </button>
+          </div>
         </div>
       </div>
 
@@ -140,11 +153,6 @@ const KeyCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) => {
       <p className='pr-visually-hidden' aria-live='polite'>
         {bypass ? 'Original audio. Pitch shift is off.' : 'Shifted audio. Pitch shift is on.'}
       </p>
-      {bypass && (
-        <div className='pr-banner' aria-hidden='true'>
-          Original audio — pitch shift is off
-        </div>
-      )}
 
       <div className='pr-keys'>
         <div className='pr-keys__col'>
@@ -222,8 +230,6 @@ const KeyCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) => {
         </div>
 
         <div className='pr-tools'>
-          <FineTune audio={audio} />
-          <Volume audio={audio} />
           <button
             type='button'
             className='pr-link'
@@ -235,9 +241,15 @@ const KeyCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) => {
         </div>
       </div>
 
-      <p className='pr-muted pr-small pr-shortcuts'>
-        Shortcuts: <kbd>↑</kbd> <kbd>↓</kbd> change semitones · <kbd>B</kbd> switch Original/Shifted
-      </p>
+      <div className='pr-keycard__foot'>
+        <p className='pr-muted pr-small pr-shortcuts'>
+          Shortcuts: <kbd>↑</kbd> <kbd>↓</kbd> change semitones · <kbd>B</kbd> switch Original/Shifted
+        </p>
+        <div className='pr-keycard__tools'>
+          <FineTune audio={audio} />
+          <Volume audio={audio} />
+        </div>
+      </div>
     </section>
   );
 };

@@ -1,6 +1,6 @@
 import {
-  effectiveKey, Key, keyLabel, keyName, mod12, noteLabel, parseKey, playingKey, resolveShift,
-  sameKey, shiftForTarget, songId,
+  effectiveKey, Key, keyLabel, keyName, mod12, noteLabel, playingKey, resolveShift,
+  sameKey, shiftForTarget,
 } from '../keys';
 
 const k = (pc: number, mode: Key['mode'] = 'major'): Key => ({ pc, mode });
@@ -79,24 +79,6 @@ test('sameKey', () => {
   expect(sameKey(k(4), k(4, 'minor'))).toBe(false);
   expect(sameKey(null, null)).toBe(true);
   expect(sameKey(k(4), null)).toBe(false);
-});
-
-test.each([
-  [{ pc: 4, mode: 'major' }, k(4)],
-  [{ pc: 11, mode: 'minor' }, k(11, 'minor')],
-  [{ pc: 12, mode: 'major' }, null],
-  [{ pc: 1.5, mode: 'major' }, null],
-  [{ pc: 1, mode: 'dorian' }, null],
-  ['E', null],
-  [null, null],
-])('parseKey(%p)', (input, out) => {
-  expect(parseKey(input)).toEqual(out);
-});
-
-test('songId', () => {
-  expect(songId('  Amazing   Grace ')).toBe('amazing grace');
-  expect(songId('AMAZING GRACE')).toBe(songId('amazing grace'));
-  expect(songId('   ')).toBe('');
 });
 
 test('mod12', () => {

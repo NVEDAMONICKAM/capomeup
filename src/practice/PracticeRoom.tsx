@@ -44,7 +44,7 @@ function Workspace() {
   return (
     <div className='practice__grid'>
       <main className='practice__main'>
-        <SourceCard audio={audio} keys={keys} />
+        <SourceCard audio={audio} />
         <KeyCard audio={audio} keys={keys} />
       </main>
       <aside className='practice__sidebar'>
