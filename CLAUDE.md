@@ -46,12 +46,16 @@ src/frontend/ColourChords.js   <ChordLines>: memoised one-block-per-line rendere
 src/frontend/Toggle.js         ♯/♭ toggle button (keeps its own icon state, reports the value up)
 src/reportWebVitals.js         CRA boilerplate, called with no callback (no-op)
 src/practice/PracticeRoom.tsx  Page: header, support gate, two-column layout, keyboard shortcuts
-src/practice/usePracticeAudio.ts  React state: AudioContext/engine/source lifecycle + control values
-src/practice/components/       SourceCard (connect/preview), KeyCard (stepper, sliders, A/B), NotesPanel
+src/practice/usePracticeAudio.ts  React state: AudioContext/engine/source lifecycle + control values (incl. mute)
+src/practice/useKeys.ts        Key state: detection, manual override (saved per song), target key, spelling
+src/practice/components/       SourceCard (preview, song name), KeyCard (keys, stepper, A/B), KeyPickers, Popover, icons, NotesPanel
 src/practice/lib/audioEngine.ts   Web Audio graph (source → stretch/dry delay → gains → destination)
 src/practice/lib/loadStretch.ts   Loads the engine from public/vendor (NOT via webpack, see below)
 src/practice/lib/sources/      types.ts (PracticeSource interface), tabSource.ts (getDisplayMedia)
-src/practice/lib/pitch.ts      Pure helpers: ratio, clamping, formatting, key-name maths
+src/practice/lib/pitch.ts      Pure helpers: ratio, clamping, formatting
+src/practice/lib/keys.ts       Pure key/shift maths: spelling (newKeys), playingKey, shiftForTarget, resolveShift
+src/practice/lib/keyDetect.ts  Pure key estimation: chroma from FFT + Krumhansl-Kessler profiles
+src/practice/lib/keyDetector.ts   Runs detection on an AnalyserNode (~15 s of audible audio)
 src/practice/lib/support.ts    Desktop Chromium + getDisplayMedia + width gate
 src/practice/practice.css      Practice Room styles (existing palette as CSS variables)
 scripts/copy-engine.js         prestart/prebuild: copies signalsmith-stretch into public/vendor (gitignored)
@@ -132,7 +136,14 @@ Rules:
 - **Lifecycle:** the `AudioContext` and `getDisplayMedia` call are both started synchronously in the click handler (user activation). "Change tab" keeps the engine and swaps the source. Disconnect, stop sharing, or leaving the page stops all tracks and closes the context.
 - **Why the engine isn't bundled:** signalsmith-stretch builds its worklet by stringifying one of its own functions. CRA's Babel pass rewrites class fields in it to call a helper (`_defineProperty`) that doesn't exist in the worklet scope, so the processor crashes and the node never becomes ready (silently). `scripts/copy-engine.js` copies the untouched file to `public/vendor/signalsmith-stretch-<version>.js` and `loadStretch.ts` loads it with `import(/* webpackIgnore: true */ url)`. When upgrading the package, bump `STRETCH_VERSION` (a unit test checks they match).
 - **Support gate:** desktop Chromium (`userAgentData.brands` / UA fallback), `getDisplayMedia`, `AudioWorkletNode`, and window ≥ 900px. Otherwise a friendly "works on desktop Chrome or Edge" message.
-- **Shortcuts:** ↑/↓ ±1 semitone, B toggles Original/Shifted; ignored in text fields and on sliders.
+- **Shortcuts:** ↑/↓ ±1 semitone (a manual nudge), B toggles Original/Shifted; ignored in text fields, on sliders and inside popovers (`[role=dialog]`).
+- **Key detection:** an `AnalyserNode` taps the engine's `input` (before shifting), so it hears the recording's own key. Every 100 ms a chroma frame is built from bins within 0.35 semitone of a note (60–2100 Hz, silent frames skipped); after 150 audible frames (~15 s) the summed chroma is correlated with the 24 rotated Krumhansl–Kessler profiles. Confidence is a softmax over those scores (a ranking, not a calibrated probability). Runs on every new source and on "Detect again". Often confuses relative major/minor, hence the override.
+- **Key state and shift ("last action wins"):** recording key = override ?? detected. Choosing a "Now playing in" target sets the shift to the shortest interval (−6…+5; a tritone goes down) and keeps following it, so correcting the recording key recomputes the shift. Any manual nudge (−/+ or ↑/↓) clears the target, so a manual shift is never overwritten. Cents never change the key name. Maths is in `lib/keys.ts` (unit-tested); choices update the shift synchronously, and an effect covers a detection result or saved override arriving later.
+- **Overrides per song:** Chrome doesn't expose the tab title, so the Source card has a Song field (with saved names as suggestions). Overrides are stored in `practiceRoom:keyOverrides:v1` by normalised song name; naming a song after correcting it saves the correction. Without a name, an override lasts for that share only. Spelling (♯/♭, default sharps like Chords) is in `practiceRoom:spelling:v1`.
+- **Original mode:** card outline + banner, pitch controls dimmed (still usable), "(off)" on the shift, overlay label on the preview, hidden aria-live announcement. No CSS transitions on the switch so the change is instant (the audio still crossfades).
+- **Popover** (`components/Popover.tsx`): used for fine tune, volume and both key pickers. Closes on Esc, outside mousedown (plain content: default prevented and focus returns to the trigger; another control: it keeps focus) and when focus tabs out.
+- **Narrow window:** the workspace is hidden, not unmounted, below 900px, so a brief resize doesn't stop the share. (Playwright full-page screenshots briefly change the viewport and exposed this.)
+- **Icons:** inline SVG with class `pr-icon`; `.practice svg.pr-icon` overrides App.css's global `svg { width: 40px; fill: #000 }`, which stays loaded after visiting Chords.
 - **Notes:** localStorage `practiceRoom:notes:v1`, debounced 500 ms, flushed on `pagehide`/unmount.
 - **v2 hooks:** add `sources/fileSource.ts` implementing `PracticeSource` (the stretch node can also play buffers, with `rate` and loops); the "Audio file" switcher button is already there, disabled.
 
@@ -161,7 +172,7 @@ npm run deploy         # runs build, then pushes build/ to the gh-pages branch �
 - **WebKit doesn't run here:** Playwright's WebKit build needs Ubuntu 24.04 libs and this machine is 22.04. So nothing has been verified in a Safari engine, and real iOS hardware remains untested.
 - **Stopping background servers:** stop `npm start` / `http.server` by PID (`ps -eo pid,args | grep '[r]eact-scripts'`, then `kill <pid>`). `pkill -f <pattern>` also matches the shell running it and kills that shell first, leaving the server running. A leftover dev server keeps writing `node_modules/.cache/babel-loader`, which makes `npm ci` fail with `ENOTEMPTY`.
 - **Undo in tests:** Playwright's `keyboard.type` gives one undo step per character.
-- **Practice Room in Playwright:** stub `navigator.mediaDevices.getDisplayMedia` (init script) to return a canvas `captureStream()` video track plus an oscillator from a `MediaStreamDestination`, launch with `--autoplay-policy=no-user-gesture-required`, and patch `AudioNode.prototype.connect` to tee anything connected to the destination into an `AnalyserNode` to measure the output pitch (440 Hz at +12 → ~880 Hz). `track.stop()` doesn't fire `ended`; dispatch `new Event('ended')` to simulate Chrome's "Stop sharing". A static server for `build/` must fall back to `404.html` to mimic GitHub Pages.
+- **Practice Room in Playwright:** stub `navigator.mediaDevices.getDisplayMedia` (init script) to return a canvas `captureStream()` video track plus an oscillator from a `MediaStreamDestination`, launch with `--autoplay-policy=no-user-gesture-required`, and patch `AudioNode.prototype.connect` to tee anything connected to the destination into an `AnalyserNode` to measure the output pitch (440 Hz at +12 → ~880 Hz). `track.stop()` doesn't fire `ended`; dispatch `new Event('ended')` to simulate Chrome's "Stop sharing". For key detection, have the stub play a chord progression (e.g. G–C–D–G with triangle oscillators); detection needs ~15 s. A static server for `build/` must fall back to `404.html` to mimic GitHub Pages.
 - **Paste inspector:** a private claude.ai artifact at https://claude.ai/artifact/ECmwdr3caicazZvu8Wbwc3 captures exactly what Notes puts on the clipboard (types, escaped text/plain and text/html). Use a real capture from it to replace the constructed Notes fixture in `normalise.test.js`.
 
 ## Gotchas
@@ -199,4 +210,4 @@ Still open:
 - Layout uses fixed positioning with magic-number transforms per breakpoint. `100vh` on iOS Safari includes the toolbar area.
 - Scroll sync matches `scrollTop` only. Long wrapped lines can wrap differently in the two panes (different widths/padding; transposed chords change length).
 - There's no on-screen indicator of the current transpose offset.
-- Practice Room: never tested with a real tab share, real speakers or Edge (only stubs in headless Chromium). The shifted audio runs ~0.1 s behind the video. `suppressLocalAudioPlayback` needs Chrome/Edge 109+; older versions play both. Chrome only offers tab audio for tabs (windows/screens: Windows only, and `systemAudio` is excluded). Chrome doesn't expose the tab title, so the label is usually "Shared browser tab".
+- Practice Room: never tested with a real tab share, real speakers or Edge (only stubs in headless Chromium). Key detection has only been tested on synthetic chords, not real recordings. The shifted audio runs ~0.1 s behind the video. `suppressLocalAudioPlayback` needs Chrome/Edge 109+; older versions play both. Chrome only offers tab audio for tabs (windows/screens: Windows only, and `systemAudio` is excluded). Chrome doesn't expose the tab title, so the label is usually "Shared browser tab".
