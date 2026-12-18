@@ -8,6 +8,9 @@
 // Bypass crossfades wet/dry rather than setting pitch to 0, so "Original" is
 // the untouched signal. The dry path is delayed by the shifter's latency so
 // A/B switching doesn't jump in time.
+//
+// `analyser` taps `input` (before shifting) for key detection, so it always
+// hears the recording's own key.
 
 import type { StretchNode } from 'signalsmith-stretch';
 import { loadStretch } from './loadStretch';
@@ -17,6 +20,8 @@ export interface PitchEngine {
   readonly context: AudioContext;
   /** Extra delay the shifter adds, in seconds (both paths are delayed by it). */
   readonly latencySeconds: number;
+  /** FFT of the unshifted input, for key detection. Not connected to the output. */
+  readonly analyser: AnalyserNode;
   connectSource(node: AudioNode): void;
   disconnectSource(): void;
   setPitch(semitones: number, cents: number): void;
@@ -37,6 +42,7 @@ const RAMP_SECONDS = 0.005;
 /** Fallback if the shifter doesn't report its latency. */
 const DEFAULT_LATENCY_SECONDS = 0.15;
 const MAX_DELAY_SECONDS = 1;
+export const ANALYSER_FFT_SIZE = 8192;
 
 export async function createPitchEngine(context: AudioContext, initial: EngineSettings): Promise<PitchEngine> {
   // Lazy-loaded so the ~48 KB (gzipped) WASM engine is only fetched here.
@@ -48,10 +54,14 @@ export async function createPitchEngine(context: AudioContext, initial: EngineSe
   const dryGain = context.createGain();
   const dryDelay = context.createDelay(MAX_DELAY_SECONDS);
   const volume = context.createGain();
+  const analyser = context.createAnalyser();
+  analyser.fftSize = ANALYSER_FFT_SIZE;
+  analyser.smoothingTimeConstant = 0;
 
   input.connect(stretch);
   stretch.connect(wetGain);
   input.connect(dryDelay);
+  input.connect(analyser);
   dryDelay.connect(dryGain);
   wetGain.connect(volume);
   dryGain.connect(volume);
@@ -85,6 +95,7 @@ export async function createPitchEngine(context: AudioContext, initial: EngineSe
   return {
     context,
     latencySeconds,
+    analyser,
     connectSource(node) {
       if (disposed) return;
       if (source) source.disconnect();
@@ -119,7 +130,7 @@ export async function createPitchEngine(context: AudioContext, initial: EngineSe
         // the context may already be closed
       }
       stretch.port.close();
-      [input, stretch, wetGain, dryDelay, dryGain, volume].forEach((n) => n.disconnect());
+      [input, stretch, wetGain, dryDelay, dryGain, volume, analyser].forEach((n) => n.disconnect());
       if (context.state !== 'closed') await context.close();
     },
   };

@@ -76,6 +76,10 @@ const SURFACE_LABELS: Record<string, string> = {
   monitor: 'Shared screen',
 };
 
+export function isGenericLabel(label: string | null | undefined): boolean {
+  return !label || Object.values(SURFACE_LABELS).includes(label);
+}
+
 /**
  * Best-effort name for what was shared. Chrome doesn't expose the tab's
  * title, and track labels are usually opaque ids, so only a label that reads

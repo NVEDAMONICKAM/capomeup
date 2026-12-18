@@ -11,6 +11,12 @@ export type PracticeStatus = 'idle' | 'connecting' | 'live';
 
 export interface PracticeAudio extends EngineSettings {
   status: PracticeStatus;
+  /** Muting keeps `volume` so unmuting restores it. */
+  muted: boolean;
+  /** FFT of the unshifted input while live (for key detection). */
+  analyser: AnalyserNode | null;
+  /** Changes every time a new source connects (Change tab included). */
+  sourceSerial: number;
   error: string | null;
   sourceLabel: string | null;
   videoStream: MediaStream | null;
@@ -21,6 +27,7 @@ export interface PracticeAudio extends EngineSettings {
   setSemitones(value: number): void;
   setCents(value: number): void;
   setVolume(value: number): void;
+  setMuted(value: boolean): void;
   setBypass(value: boolean): void;
   toggleBypass(): void;
   clearError(): void;
@@ -38,6 +45,9 @@ export function usePracticeAudio(): PracticeAudio {
   const [cents, setCentsState] = useState(DEFAULTS.cents);
   const [volume, setVolumeState] = useState(DEFAULTS.volume);
   const [bypass, setBypassState] = useState(DEFAULTS.bypass);
+  const [muted, setMutedState] = useState(false);
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
+  const [sourceSerial, setSourceSerial] = useState(0);
 
   const contextRef = useRef<AudioContext | null>(null);
   const enginePromiseRef = useRef<Promise<PitchEngine> | null>(null);
@@ -46,7 +56,9 @@ export function usePracticeAudio(): PracticeAudio {
   const busyRef = useRef(false);
   const mountedRef = useRef(false);
   const settingsRef = useRef<EngineSettings>(DEFAULTS);
-  settingsRef.current = { semitones, cents, volume, bypass };
+  // What the engine's volume gain should be.
+  const outputVolume = muted ? 0 : volume;
+  settingsRef.current = { semitones, cents, volume: outputVolume, bypass };
 
   // Stop the source, close the engine and context. Leaves the controls as
   // they are so the next song starts with the same settings.
@@ -71,6 +83,7 @@ export function usePracticeAudio(): PracticeAudio {
       setSourceLabel(null);
       setVideoStream(null);
       setLatencyMs(null);
+      setAnalyser(null);
     }
   }, []);
 
@@ -147,6 +160,8 @@ export function usePracticeAudio(): PracticeAudio {
       setSourceLabel(source.label);
       setVideoStream(source.videoStream);
       setLatencyMs(Math.round(engine.latencySeconds * 1000));
+      setAnalyser(engine.analyser);
+      setSourceSerial((n) => n + 1);
       setStatus('live');
     })().finally(() => {
       busyRef.current = false;
@@ -167,8 +182,8 @@ export function usePracticeAudio(): PracticeAudio {
   }, [bypass]);
 
   useEffect(() => {
-    engineRef.current?.setVolume(volume);
-  }, [volume]);
+    engineRef.current?.setVolume(outputVolume);
+  }, [outputVolume]);
 
   const stepSemitones = useCallback((delta: number) => {
     setSemitonesState((s) => clampSemitones(s + delta));
@@ -176,13 +191,14 @@ export function usePracticeAudio(): PracticeAudio {
   const setSemitones = useCallback((value: number) => setSemitonesState(clampSemitones(value)), []);
   const setCents = useCallback((value: number) => setCentsState(clampCents(value)), []);
   const setVolume = useCallback((value: number) => setVolumeState(clamp(value, VOLUME_MIN, VOLUME_MAX)), []);
+  const setMuted = useCallback((value: boolean) => setMutedState(value), []);
   const setBypass = useCallback((value: boolean) => setBypassState(value), []);
   const toggleBypass = useCallback(() => setBypassState((b) => !b), []);
   const clearError = useCallback(() => setError(null), []);
 
   return {
-    status, error, sourceLabel, videoStream, latencyMs,
-    semitones, cents, volume, bypass,
-    connectTab, disconnect, stepSemitones, setSemitones, setCents, setVolume, setBypass, toggleBypass, clearError,
+    status, error, sourceLabel, videoStream, latencyMs, analyser, sourceSerial,
+    semitones, cents, volume, muted, bypass,
+    connectTab, disconnect, stepSemitones, setSemitones, setCents, setVolume, setMuted, setBypass, toggleBypass, clearError,
   };
 }
