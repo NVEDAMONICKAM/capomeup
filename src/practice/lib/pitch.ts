@@ -38,6 +38,11 @@ export function formatSemitones(value: number): string {
   return '0';
 }
 
+/** Compact form for badges and suffixes: "+12¢", "−8¢". */
+export function formatCentsShort(value: number): string {
+  return `${formatSemitones(value)}\u00A2`;
+}
+
 /** "+12 ¢", "0 ¢", "−8 ¢". */
 export function formatCents(value: number): string {
   return `${formatSemitones(value)} ¢`;

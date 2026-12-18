@@ -201,7 +201,12 @@
 }
 
 .pr-link:disabled {
-	visibility: hidden;
+	opacity: 0.4;
+	cursor: default;
+}
+
+.pr-link:disabled:hover {
+	color: var(--pr-muted);
 }
 
 /* Segmented switch (same shape as the nav) */
@@ -226,7 +231,7 @@
 	font-family: inherit;
 	font-size: 13px;
 	cursor: pointer;
-	transition: background-color 0.2s, color 0.2s;
+	/* no transition: Original/Shifted must switch visibly at once */
 }
 
 .pr-segmented__item:hover:not(:disabled) {
@@ -405,19 +410,6 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.pr-stepper__reset {
-	display: flex;
-	justify-content: center;
-	min-height: 26px;
-	margin: 6px 0 10px;
-}
-
-.pr-sliders {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 24px;
-}
-
 .pr-slider__head {
 	display: flex;
 	justify-content: space-between;
@@ -428,7 +420,7 @@
 	color: var(--pr-accent);
 }
 
-.pr-slider input[type='range'] {
+.practice input[type='range'] {
 	width: 100%;
 	margin: 0;
 	accent-color: var(--pr-accent);
@@ -493,7 +485,11 @@
 .pr-segmented__item:focus-visible,
 .pr-round:focus-visible,
 .pr-notes__text:focus-visible,
-.pr-slider input[type='range']:focus-visible {
+.pr-icon-button:focus-visible,
+.pr-chip:focus-visible,
+.pr-keygrid__key:focus-visible,
+.pr-input:focus-visible,
+.practice input[type='range']:focus-visible {
 	outline: 2px solid var(--pr-accent);
 	outline-offset: 2px;
 }
@@ -518,4 +514,418 @@
 	.practice__logo {
 		width: 220px;
 	}
+}
+
+/* ---- v1.1: icons, popovers, key display, Original mode ---- */
+
+.pr-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Beats the global `svg` rule in App.css (40px, black fill, pointer). */
+.practice svg.pr-icon {
+	width: 18px;
+	height: 18px;
+	fill: none;
+	cursor: inherit;
+	flex-shrink: 0;
+}
+
+.practice svg.pr-icon--small {
+	width: 14px;
+	height: 14px;
+}
+
+.pr-button--small {
+	padding: 6px 12px;
+	font-size: 13px;
+}
+
+/* Small dark icon buttons (fine tune, volume) */
+.pr-icon-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 36px;
+	min-width: 36px;
+	padding: 0 9px;
+	border: none;
+	border-radius: var(--pr-radius);
+	background-color: var(--pr-dark);
+	color: var(--pr-accent);
+	font-family: inherit;
+	cursor: pointer;
+	transition: background-color 0.2s, color 0.2s;
+}
+
+.pr-icon-button:hover,
+.pr-icon-button[aria-expanded='true'] {
+	background-color: var(--pr-accent);
+	color: var(--pr-dark);
+}
+
+.pr-badge {
+	padding: 1px 5px;
+	border-radius: 3px;
+	background-color: var(--pr-accent);
+	color: var(--pr-dark);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.pr-icon-button:hover .pr-badge,
+.pr-icon-button[aria-expanded='true'] .pr-badge {
+	background-color: var(--pr-dark);
+	color: var(--pr-accent);
+}
+
+/* Popover */
+.pr-popover {
+	position: relative;
+	display: inline-flex;
+}
+
+.pr-popover__panel {
+	position: absolute;
+	top: calc(100% + 8px);
+	z-index: 50;
+	min-width: 260px;
+	padding: 14px;
+	border-radius: var(--pr-radius);
+	background-color: var(--pr-dark);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(239, 211, 217, 0.12);
+	color: var(--pr-muted);
+	text-align: left;
+}
+
+.pr-popover__panel:focus {
+	outline: none;
+}
+
+.pr-popover__panel--start { left: 0; }
+.pr-popover__panel--end { right: 0; }
+.pr-popover__panel--center { left: 50%; transform: translateX(-50%); }
+
+.pr-popover__panel .pr-segmented {
+	background-color: var(--pr-control);
+}
+
+.pr-tool {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 300px;
+}
+
+.pr-tool__foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+/* Chips (detected key, target key) */
+.pr-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 8px 4px 11px;
+	border: none;
+	border-radius: 999px;
+	background-color: var(--pr-dark);
+	color: var(--pr-accent);
+	font-family: inherit;
+	font-size: 13px;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color 0.2s, color 0.2s;
+}
+
+.pr-chip:hover,
+.pr-chip[aria-expanded='true'] {
+	background-color: var(--pr-accent);
+	color: var(--pr-dark);
+}
+
+.pr-chip--listening {
+	animation: pr-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pr-chip--listening { animation: none; }
+}
+
+.pr-tag {
+	padding: 2px 6px;
+	border-radius: 3px;
+	background-color: var(--pr-dark);
+	color: var(--pr-accent);
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	vertical-align: middle;
+}
+
+.pr-segmented--small .pr-segmented__item {
+	padding: 4px 10px;
+}
+
+.pr-picker__head .pr-segmented__item {
+	min-width: 30px;
+	justify-content: center;
+	font-size: 16px;
+	line-height: 1;
+}
+
+/* Recording key -> playing key */
+.pr-keys {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: start;
+	gap: 12px;
+	margin-bottom: 4px;
+}
+
+.pr-keys__col {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.pr-keys__label {
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.pr-keys__value {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	color: var(--pr-accent);
+	font-size: 40px;
+	line-height: 1.2;
+}
+
+.pr-keys__value .pr-tag {
+	align-self: center;
+}
+
+.pr-keys__cents {
+	color: var(--pr-muted);
+	font-size: 16px;
+}
+
+.pr-keys__off {
+	color: var(--pr-muted);
+	font-size: 15px;
+	opacity: 0.7;
+}
+
+.pr-keys__arrow {
+	padding-top: 26px;
+	color: var(--pr-muted);
+	font-size: 28px;
+}
+
+.pr-keys__hint {
+	margin-top: 4px;
+	text-align: center;
+}
+
+/* Stepper + tools; dimmed in Original mode but still usable */
+.pr-pitch {
+	margin-top: 18px;
+	padding-top: 18px;
+	border-top: 1px solid rgba(239, 211, 217, 0.1);
+}
+
+.pr-tools {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 16px;
+}
+
+.pr-tools .pr-link:disabled {
+	visibility: hidden;
+}
+
+/* Key picker */
+.pr-picker {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 300px;
+}
+
+.pr-picker__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.pr-picker__title {
+	color: var(--pr-accent);
+	font-size: 13px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.pr-picker__detected {
+	line-height: 1.4;
+}
+
+.pr-picker__mode {
+	align-self: flex-start;
+}
+
+.pr-keygrid {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 6px;
+}
+
+.pr-keygrid__key {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 38px;
+	padding: 6px 0;
+	border: none;
+	border-radius: 3px;
+	background-color: var(--pr-control);
+	color: var(--pr-accent);
+	font-family: inherit;
+	font-size: 14px;
+	line-height: 1.1;
+	cursor: pointer;
+	transition: background-color 0.15s, color 0.15s;
+}
+
+.pr-keygrid__key:hover {
+	background-color: var(--pr-panel);
+}
+
+.pr-keygrid__key--current,
+.pr-keygrid__key--current:hover {
+	background-color: var(--pr-accent);
+	color: var(--pr-dark);
+}
+
+/* The detected key keeps a small dot, even after an override */
+.pr-keygrid__key--detected::after {
+	content: '';
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background-color: currentColor;
+}
+
+.pr-keygrid__shift {
+	margin-top: 2px;
+	color: var(--pr-muted);
+	font-size: 11px;
+}
+
+.pr-keygrid__key--current .pr-keygrid__shift {
+	color: var(--pr-dark);
+}
+
+.pr-picker__actions {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+/* Song name */
+.pr-song {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 12px;
+}
+
+.pr-song__label {
+	color: var(--pr-accent);
+}
+
+.pr-input {
+	flex: 1;
+	min-width: 0;
+	padding: 8px 10px;
+	border: none;
+	border-radius: var(--pr-radius);
+	background-color: var(--pr-control);
+	color: var(--pr-accent);
+	font-family: inherit;
+	font-size: 14px;
+}
+
+.pr-input::placeholder {
+	color: #99687598;
+}
+
+/* Original (bypass) mode: unmistakable, but the switch stays usable */
+.pr-keycard--bypassed {
+	box-shadow: 0 0 0 2px var(--pr-accent);
+}
+
+.pr-banner {
+	margin: -4px 0 18px;
+	padding: 8px 12px;
+	border-radius: var(--pr-radius);
+	background-color: var(--pr-accent);
+	color: var(--pr-dark);
+	font-size: 14px;
+	text-align: center;
+}
+
+.pr-keycard--bypassed .pr-pitch {
+	opacity: 0.45;
+	filter: grayscale(1);
+}
+
+.pr-segmented--original {
+	box-shadow: 0 0 0 2px var(--pr-accent);
+}
+
+.pr-preview--bypassed .pr-preview__video {
+	filter: grayscale(0.8) brightness(0.6);
+}
+
+.pr-preview--bypassed {
+	box-shadow: inset 0 0 0 2px var(--pr-accent);
+}
+
+.pr-preview__original {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	padding: 4px 10px;
+	border-radius: 999px;
+	background-color: var(--pr-accent);
+	color: var(--pr-dark);
+	font-size: 12px;
+	pointer-events: none;
 }

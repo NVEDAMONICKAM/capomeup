@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import type { KeyState } from '../useKeys';
 import type { PracticeAudio } from '../usePracticeAudio';
 
-function Preview({ stream }: { stream: MediaStream | null }) {
+function Preview({ stream, bypass }: { stream: MediaStream | null; bypass: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = videoRef.current;
@@ -14,19 +15,52 @@ function Preview({ stream }: { stream: MediaStream | null }) {
   }, [stream]);
 
   return (
-    <div className='pr-preview'>
+    <div className={`pr-preview${bypass ? ' pr-preview--bypassed' : ''}`}>
       {/* Always muted: the sound you hear comes from the shifter. */}
       <video ref={videoRef} className='pr-preview__video' muted autoPlay playsInline aria-label='Live preview of the shared tab' />
       <span className='pr-pill'>
         <span className='pr-pill__dot' aria-hidden='true' />
         Live from shared tab
       </span>
+      {bypass && (
+        <span className='pr-preview__original' aria-hidden='true'>
+          Original audio
+        </span>
+      )}
     </div>
   );
 }
 
-const SourceCard = ({ audio }: { audio: PracticeAudio }) => {
-  const { status, error, sourceLabel, videoStream, latencyMs, connectTab, disconnect } = audio;
+const SongField = ({ keys }: { keys: KeyState }) => (
+  <div className='pr-song'>
+    <label htmlFor='pr-song' className='pr-song__label'>Song</label>
+    <input
+      id='pr-song'
+      className='pr-input'
+      type='text'
+      list='pr-song-list'
+      autoComplete='off'
+      placeholder='Name it to remember its key'
+      value={keys.songName}
+      onChange={(event) => {
+        const { value } = event.target;
+        keys.setSongName(value);
+        // Picked from the suggestions: commit straight away.
+        if (keys.savedSongNames.includes(value)) keys.commitSongName(value);
+      }}
+      onBlur={() => keys.commitSongName()}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') keys.commitSongName();
+      }}
+    />
+    <datalist id='pr-song-list'>
+      {keys.savedSongNames.map((name) => <option key={name} value={name} />)}
+    </datalist>
+  </div>
+);
+
+const SourceCard = ({ audio, keys }: { audio: PracticeAudio; keys: KeyState }) => {
+  const { status, error, sourceLabel, videoStream, latencyMs, connectTab, disconnect, bypass } = audio;
   const live = status === 'live';
   const connecting = status === 'connecting';
 
@@ -52,7 +86,7 @@ const SourceCard = ({ audio }: { audio: PracticeAudio }) => {
 
       {live ? (
         <>
-          <Preview stream={videoStream} />
+          <Preview stream={videoStream} bypass={bypass} />
           <div className='pr-source-row'>
             <div className='pr-source-row__label'>
               <span className='pr-muted pr-small'>Now shifting</span>
@@ -63,6 +97,7 @@ const SourceCard = ({ audio }: { audio: PracticeAudio }) => {
               <button type='button' className='pr-button pr-button--dark' onClick={disconnect}>Disconnect</button>
             </div>
           </div>
+          <SongField keys={keys} />
           {latencyMs !== null && (
             <p className='pr-muted pr-small pr-note'>
               The shifted sound runs about {(latencyMs / 1000).toFixed(1)} s behind the video.

@@ -1,5 +1,5 @@
 import {
-  clamp, clampCents, clampSemitones, formatCents, formatSemitones, noteName,
+  clamp, clampCents, clampSemitones, formatCents, formatCentsShort, formatSemitones, noteName,
   pitchClass, pitchRatio, semitonesBetween, totalSemitones, transposeKey,
 } from '../pitch';
 
@@ -48,6 +48,7 @@ test('formatting', () => {
   expect(formatSemitones(3)).toBe('+3');
   expect(formatSemitones(0)).toBe('0');
   expect(formatSemitones(-2)).toBe('−2');
+  expect(formatCentsShort(12)).toBe('+12\u00A2');
   expect(formatCents(-8)).toBe('−8 ¢');
 });
 

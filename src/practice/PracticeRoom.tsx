@@ -7,17 +7,21 @@ import NotesPanel from './components/NotesPanel';
 import SourceCard from './components/SourceCard';
 import { DESKTOP_QUERY, isBrowserSupported, MIN_DESKTOP_WIDTH } from './lib/support';
 import { useMediaQuery } from './useMediaQuery';
+import { useKeys } from './useKeys';
 import { usePracticeAudio } from './usePracticeAudio';
 import './practice.css';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
-  return target.closest('textarea, input, select, [contenteditable=""], [contenteditable="true"]') !== null;
+  // Also ignore keys inside popovers (pickers use arrows/letters themselves).
+  return target.closest('textarea, input, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]') !== null;
 }
 
 function Workspace() {
   const audio = usePracticeAudio();
-  const { stepSemitones, toggleBypass } = audio;
+  const keys = useKeys(audio);
+  const { toggleBypass } = audio;
+  const { nudge } = keys;
 
   // ↑/↓ = ±1 semitone, B = Original/Shifted. Ignored while typing (notes)
   // or on sliders, which use the arrow keys themselves.
@@ -27,7 +31,7 @@ function Workspace() {
       if (isTypingTarget(event.target)) return;
       if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
         event.preventDefault();
-        stepSemitones(event.key === 'ArrowUp' ? 1 : -1);
+        nudge(event.key === 'ArrowUp' ? 1 : -1);
       } else if ((event.key === 'b' || event.key === 'B') && !event.repeat) {
         event.preventDefault();
         toggleBypass();
@@ -35,13 +39,13 @@ function Workspace() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stepSemitones, toggleBypass]);
+  }, [nudge, toggleBypass]);
 
   return (
     <div className='practice__grid'>
       <main className='practice__main'>
-        <SourceCard audio={audio} />
-        <KeyCard audio={audio} />
+        <SourceCard audio={audio} keys={keys} />
+        <KeyCard audio={audio} keys={keys} />
       </main>
       <aside className='practice__sidebar'>
         <NotesPanel />
@@ -95,7 +99,14 @@ function PracticeRoom() {
         </a>
         <Nav current='practice' />
       </header>
-      {browserSupported && wideEnough ? <Workspace /> : <Unsupported tooNarrow={browserSupported && !wideEnough} />}
+      {/* A narrow window only hides the workspace: unmounting it would stop
+          the share and lose the settings if the window is briefly resized. */}
+      {browserSupported && (
+        <div hidden={!wideEnough}>
+          <Workspace />
+        </div>
+      )}
+      {(!browserSupported || !wideEnough) && <Unsupported tooNarrow={browserSupported && !wideEnough} />}
     </div>
   );
 }
