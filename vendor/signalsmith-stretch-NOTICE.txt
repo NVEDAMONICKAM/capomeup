@@ -1,0 +1,2 @@
+signalsmith-stretch 1.3.2 by Geraint Luff / Signalsmith Audio.
+MIT licence (per its package.json). https://signalsmith-audio.co.uk/code/stretch/
